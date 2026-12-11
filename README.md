@@ -1,6 +1,13 @@
 # GFP active learning
 
-When the model could reveal only 64 more green fluorescent protein (GFP) brightness measurements, did it help to narrow its choices first? In four historical runs, the screen kept **4 to 15 of the 64 records** that a diversity-only rule chose. In the run that kept just four, the combined rule still predicted the more mutated examples slightly better after the first batch.
+Did narrowing the choices improve predictions of green fluorescent protein (GFP) brightness? Four historical runs let us separate two questions.
+
+| Question | What happened in the first round |
+| --- | --- |
+| Which choices remained available? | The screen kept **4 to 15 of the 64 records** chosen by the diversity-only rule. |
+| Which rule predicted the more mutated examples better? | After 64 additional measurements, the combined rule had lower error in **one of four runs**, the one that retained just four choices. |
+
+The rules learned from different records. The shortlist counts alone cannot explain the error differences.
 
 [Read the shortlist case study](experiments/shortlist_review/README.md) · [Explore the four rules](https://thethunda01.github.io/gfp-active-learning/) · [Inspect the four-row results table](experiments/shortlist_review/results/seed_comparison.csv)
 

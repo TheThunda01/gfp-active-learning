@@ -526,7 +526,7 @@ footer p {
 <p>After this batch, each rule had 128 labels. We measure prediction error in log-brightness units using root mean squared error (RMSE). The gap is combined RMSE minus diversity-only RMSE. Positive values mean the combined rule had higher error.</p></div>
 <div><table id="audit-table"><caption><span id="audit-place">Distant set</span> · 64 choices per seed</caption>
 <thead><tr><th scope="col">Seed</th><th scope="col">Eligible</th><th scope="col">Chosen by both</th><th scope="col">Error gap (RMSE)</th></tr></thead><tbody>{{AUDIT_ROWS}}</tbody></table>
-<p class="audit-row-note">The published Linux replay matched both archived orders for all four seeds. An Apple Silicon replay matched both only for seeds 47 and 83. These gaps describe the archived runs and cannot establish which choices caused a difference. <a href="{{REPORT}}">Read the audit</a>.</p></div></div>
+<p class="audit-row-note">Both selection orders matched for all four seeds on Linux and in the controlled Mac build. The standard Mac install matched both for seeds 47 and 83 only. The archived gaps cannot explain which choices caused the difference. <a href="{{REPORT}}">Read the audit</a>.</p></div></div>
 </section>
 <div class="sheet"><section aria-labelledby="errors"><h2 id="errors">Final error at 384 labels</h2>
 <p>After 384 labels, lower RMSE means closer predictions on the selected evaluation set. The dashed line marks random selection in the current view.</p>

@@ -50,7 +50,7 @@ The run writes six CSV tables, a manifest, a plot and a [results report](results
 
 ### Reproducing the saved scores
 
-The [Linux reference check](https://github.com/TheThunda01/gfp-active-learning/actions/runs/48865673712) passed. On an Apple Silicon rerun with Python 3.12.16, NumPy 2.3.5 and scikit-learn 1.8.0, the final-prediction test and the results comparison failed. For example, [the first curve row](results/learning_curves.csv) has a local RMSE of 0.798622 for seed 11 at 64 labels under random sampling. The rerun gave 0.798732. The cause has not been established.
+The [Linux reference check](https://github.com/TheThunda01/gfp-active-learning/actions/runs/48928238949) passed. On Apple Silicon, a standard install produced a local RMSE of 0.798732 for the [first curve row](results/learning_curves.csv). A source build of the same scikit-learn version with floating-point contraction disabled recovered the archived 0.798622, matched all six result tables and passed the final prediction check. See the [reproduction instructions](https://github.com/TheThunda01/TheThunda01/blob/main/MAINTENANCE.md#reproducing-the-archived-model-results).
 
 The explorer reports **archived** errors. Its [first-round audit](experiments/shortlist_review/README.md) explains which selection orders could be reconstructed on each platform. The original scores and tolerances remain in place.
 

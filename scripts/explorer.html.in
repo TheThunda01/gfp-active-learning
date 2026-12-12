@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$title</title>
+  <style>
+    :root { --ink: #183244; --accent: #08665d; --rule: #cddbdc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f7f6; color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+    main { max-width: 1350px; padding: 0 clamp(1rem, 3vw, 2.5rem) 3rem; margin: auto; }
+    header { border-top: .4rem solid var(--accent); padding: clamp(1rem, 4vw, 2.5rem) 0 1.35rem; }
+    header > p:first-child { color: var(--accent); font-size: .82rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+    h1, h2 { margin: 0; line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; }
+    h1 { font-size: clamp(1.85rem, 4.5vw, 3rem); }
+    h2 { font-size: clamp(1.3rem, 3vw, 1.65rem); }
+    p { margin: .6rem 0; max-width: 84ch; }
+    nav { display: flex; gap: .25rem 1.25rem; flex-wrap: wrap; margin-top: .5rem; }
+    a, summary { color: #005c63; font-weight: 650; text-underline-offset: .22em; }
+    a { display: inline-block; padding: .5rem 0; }
+    summary { cursor: pointer; padding: .65rem 0; }
+    :focus-visible { outline: 3px solid #1a629a; outline-offset: 3px; }
+    section, details { border-top: 1px solid var(--rule); padding: 1.25rem 0; scroll-margin-block: .5rem; }
+    .chart { overflow-x: auto; background: white; border: 1px solid var(--rule); }
+    .tip { color: #415a6c; font-size: .92rem; }
+    table { width: 100%; background: white; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .91rem; }
+    th, td { text-align: left; padding: .8rem; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+    thead { color: white; background: #1b4656; }
+    tbody tr:nth-child(even) { background: #edf4f3; }
+    tbody tr:hover { background: #deefeb; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .86rem; }
+    .label { display: none; }
+    @media (max-width: 960px) {
+      table, tbody, tr, th, td { display: block; }
+      thead { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
+      tbody tr { padding: .85rem; border-top: 2px solid #8faead; }
+      tbody th { font-size: 1.06rem; padding: 0 0 .45rem; color: var(--accent); }
+      td { display: grid; padding: .4rem 0; grid-template-columns: 46% minmax(0, 1fr); gap: .65rem; }
+      td:last-child { border: 0; }
+      .label { display: block; font-weight: 600; }
+      td > span:last-child { text-align: right; }
+    }
+    @media print { nav, .tip { display: none; } tr { break-inside: avoid; } .chart { overflow: visible; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header id="top">
+      <p>$title</p>
+      <h1>$question</h1>
+      <p>$finding</p>
+      <nav aria-label="Explorer sections">
+        <a href="#values">Table</a>
+        <a href="#charts">Charts</a>
+        <a href="#sources">Source files</a>
+      </nav>
+    </header>
+    <section id="values" aria-labelledby="table-title">
+      <h2 id="table-title">$table_title</h2>
+      <p id="help">$help_text</p>
+      <table role="table" aria-labelledby="table-title" aria-describedby="help">
+        <thead role="rowgroup"><tr role="row">$columns</tr></thead>
+        <tbody role="rowgroup">
+$rows
+        </tbody>
+      </table>
+      <a href="#charts">See the charts ↓</a>
+    </section>
+    <section id="charts" aria-labelledby="chart-title">
+      <h2 id="chart-title">Interactive charts</h2>
+      <p>$caption</p>
+      <p class="tip">On a narrow screen, swipe across the chart or focus it and use the arrow keys. The table works without JavaScript.</p>
+      <div class="chart" role="region" aria-label="Scrollable chart" tabindex="0">$fragment</div>
+    </section>
+    <details id="sources">
+      <summary>Source files and SHA-256 fingerprints</summary>
+      <p>These hashes use LF line endings. They identify the saved input tables for this view.</p>
+      <pre>$hashes</pre>
+    </details>
+    <a href="#top">Back to the top ↑</a>
+  </main>
+</body>
+</html>

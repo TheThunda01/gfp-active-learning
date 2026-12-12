@@ -67,4 +67,4 @@ python -m unittest discover -s experiments/shortlist_review/tests -v
 
 The CSV command expects a fresh output path. The figure command above uses the published Linux results. To inspect a local replay visually, pass its CSV to the same command.
 
-Brandon chose a neutral research question for this follow-up. AI assistance supported the analysis, figures and writing. All fluorescence measurements come from the existing public study. [Sarkisyan et al., 2016](https://doi.org/10.1038/nature17995) · [Data attribution and reuse](../../DATA_LICENSE.md)
+All fluorescence measurements come from the published study. [Sarkisyan et al., 2016](https://doi.org/10.1038/nature17995) · [Data attribution and reuse](../../DATA_LICENSE.md)

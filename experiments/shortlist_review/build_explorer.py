@@ -259,6 +259,25 @@ header p {
   padding: .6rem 1.65rem .6rem .65rem;
   min-height: 44px;
 }
+.controls button {
+  background: var(--teal);
+  color: white;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 650;
+  padding: .55rem 1.05rem;
+  min-height: 44px;
+  border: 1px solid var(--teal);
+  border-radius: .3rem;
+  cursor: pointer;
+}
+.controls button:disabled { color: var(--muted); background: var(--soft); border-color: var(--line); cursor: default; }
+.controls :focus-visible { outline: 3px solid var(--ochre); outline-offset: 3px; }
+.view-help { margin: -.9rem 0 1.4rem; color: var(--muted); font-size: .9rem; }
+@media (max-width: 35rem) {
+  .controls { gap: .75rem; }
+  .controls label, .controls select { width: 100%; min-width: 0; }
+}
 [hidden] {
   display: none!important;
 }
@@ -496,7 +515,10 @@ footer p {
 <p>Two rules started with the same 64 archived green fluorescent protein (GFP) measurements. One chose 64 more records from the full pool. The combined rule first narrowed the pool from 2,336 records to 256. {{AUDIT_LEAD}}</p></header>
 <div class="controls" hidden id="controls">
 <label for="evaluation">Evaluation set<select id="evaluation"><option value="distant_test" selected>Distant · 800 variants</option><option value="local_test">Local · 400 variants</option></select></label>
-<label for="sample">Starting sample<select id="sample"><option value="mean">All four seeds</option>{{OPTIONS}}</select></label></div>
+<label for="sample">Starting sample<select id="sample"><option value="mean">All four seeds</option>{{OPTIONS}}</select></label>
+<button type="button" id="reset-view">Reset view</button>
+</div>
+<p class="view-help" id="view-help" hidden>Copy the page address to share this selection. Use Back to revisit the previous view.</p>
 <noscript><p>The page shows all four seeds and the distant evaluation set. The source tables include the local results.</p></noscript>
 <section class="audit" aria-labelledby="audit-heading">
 <div class="audit-layout"><div><h2 id="audit-heading">The first 64 choices</h2>
@@ -504,7 +526,7 @@ footer p {
 <p>After this batch, each rule had 128 labels. We measure prediction error in log-brightness units using root mean squared error (RMSE). The gap is combined RMSE minus diversity-only RMSE. Positive values mean the combined rule had higher error.</p></div>
 <div><table id="audit-table"><caption><span id="audit-place">Distant set</span> · 64 choices per seed</caption>
 <thead><tr><th scope="col">Seed</th><th scope="col">Eligible</th><th scope="col">Chosen by both</th><th scope="col">Error gap (RMSE)</th></tr></thead><tbody>{{AUDIT_ROWS}}</tbody></table>
-<p class="audit-row-note">Both archived choice orders matched the reconstruction for every seed. The error gaps describe what followed each batch. They cannot establish which choices caused the difference. <a href="{{REPORT}}">Read the audit</a>.</p></div></div>
+<p class="audit-row-note">The published Linux replay matched both archived orders for all four seeds. An Apple Silicon replay matched both only for seeds 47 and 83. These gaps describe the archived runs and cannot establish which choices caused a difference. <a href="{{REPORT}}">Read the audit</a>.</p></div></div>
 </section>
 <div class="sheet"><section aria-labelledby="errors"><h2 id="errors">Final error at 384 labels</h2>
 <p>After 384 labels, lower RMSE means closer predictions on the selected evaluation set. The dashed line marks random selection in the current view.</p>
@@ -538,10 +560,36 @@ function showSelection() {
     else row.removeAttribute('aria-current');
   }
 }
+const resetView = document.getElementById('reset-view');
+function restoreSelection() {
+  const values = new URLSearchParams(location.hash.slice(1));
+  for (const control of [evaluation, sample]) {
+    const value = values.get(control.id);
+    control.value = Array.from(control.options).some(option => option.value === value)
+      ? value : control.options[0].value;
+  }
+  resetView.disabled = evaluation.selectedIndex === 0 && sample.selectedIndex === 0;
+  showSelection();
+}
+
+function saveSelection() {
+  const values = new URLSearchParams({evaluation: evaluation.value, sample: sample.value});
+  location.hash = values.toString();
+  restoreSelection();
+}
+
 document.getElementById('controls').hidden = false;
-evaluation.addEventListener('change',showSelection);
-sample.addEventListener('change',showSelection);
-showSelection();
+document.getElementById('view-help').hidden = false;
+evaluation.addEventListener('change', saveSelection);
+sample.addEventListener('change', saveSelection);
+resetView.addEventListener('click', () => {
+  evaluation.selectedIndex = 0;
+  sample.selectedIndex = 0;
+  saveSelection();
+  evaluation.focus();
+});
+window.addEventListener('hashchange', restoreSelection);
+restoreSelection();
 </script></body></html>
 """
 

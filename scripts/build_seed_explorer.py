@@ -9,6 +9,7 @@ import itertools
 import json
 import math
 from pathlib import Path
+from string import Template
 
 ROOT = Path(__file__).resolve().parents[1]
 EVALUATIONS = {'local_test': 'Local (400 sequences)', 'distant_test': 'More mutated (800 sequences)'}
@@ -65,7 +66,55 @@ def load_results(directory: Path) -> tuple[list[dict], list[dict], dict]:
     return curves, deltas, fingerprints
 
 
-def render(curves: list[dict], deltas: list[dict], fingerprints: dict, output: Path) -> None:
+def page(fragment, caption, fingerprints, *, title, question, finding, table_title, help_text, headers, records):
+    """Embed an accessible table and a self-contained chart in the offline page."""
+    escape = html.escape
+    columns = ''.join(f'<th scope="col" role="columnheader">{escape(label)}</th>' for label in headers)
+    rows = []
+    for record in records:
+        if len(record) != len(headers):
+            raise ValueError('Every displayed value needs a column label')
+        cells = [f'<th scope="row" role="rowheader">{escape(str(record[0]))}</th>']
+        for label, value in zip(headers[1:], record[1:]):
+            cells.append(f'<td role="cell"><span class="label" aria-hidden="true">{escape(label)}</span>'
+                         f'<span>{escape(str(value))}</span></td>')
+        rows.append('          <tr role="row">' + ''.join(cells) + '</tr>')
+    template = Template(Path(__file__).with_name('explorer.html.in').read_text(encoding='utf-8'))
+    return template.substitute(
+        title=escape(title), question=escape(question), finding=escape(finding),
+        table_title=escape(table_title), help_text=escape(help_text), columns=columns,
+        rows='\n'.join(rows), fragment=fragment, caption=escape(caption),
+        hashes=escape(json.dumps(fingerprints, indent=2)),
+    )
+
+
+def overview(curves, deltas):
+    final = {(r['seed'], r['evaluation'], r['strategy']): r['rmse']
+             for r in curves if r['budget'] == BUDGETS[-1]}
+    differences = {(r['seed'], r['evaluation']): r['delta'] for r in deltas}
+    better = {key: sum(differences[seed, key] < 0 for seed in SEEDS) for key in EVALUATIONS}
+    rows = []
+    for evaluation, label in EVALUATIONS.items():
+        for seed in SEEDS:
+            rows.append([f'Seed {seed} · {label}',
+                         f"{final[seed, evaluation, 'random']:.5f}",
+                         f"{final[seed, evaluation, 'uncertainty_diversity']:.5f}",
+                         f'{differences[seed, evaluation]:+.5f}'])
+    return dict(
+        title='GFP paired-seed explorer',
+        question='How often was the final error lower?',
+        finding=(f"At {BUDGETS[-1]} labels, uncertainty plus diversity had lower error than random sampling "
+                 f"for {better['local_test']} of {len(SEEDS)} seeds on the local set and "
+                 f"{better['distant_test']} of {len(SEEDS)} on the more mutated set."),
+        table_title='Paired errors at the final budget',
+        help_text=('Root mean squared error (RMSE) is lower for the better prediction. '
+                   'The difference is combined RMSE minus random RMSE, calculated before rounding.'),
+        headers=['Seed and evaluation set', 'Random RMSE', 'Combined RMSE', 'Difference'],
+        records=rows,
+    )
+
+
+def render(curves: list[dict], deltas: list[dict], fingerprints: dict, output: Path, *, html_only: bool = False) -> None:
     import plotly
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
@@ -108,9 +157,10 @@ def render(curves: list[dict], deltas: list[dict], fingerprints: dict, output: P
         'Four acquisition seeds reuse the same observed evaluation sequences; they are not biological replicates or confidence intervals. '
         'The two panels share a vertical scale. Use the legend to inspect a trajectory and hover for exact values. No model was refit.')
     fragment = figure.to_html(full_html=False, include_plotlyjs=True, div_id='gfp-seed-explorer', config={'displaylogo': False, 'responsive': True})
-    content = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GFP paired-seed explorer</title><style>body{font:16px/1.55 Arial,sans-serif;margin:24px auto;max-width:1280px;padding:0 20px;color:#20303c}p{max-width:1050px}pre{white-space:pre-wrap;font-size:12px}</style><h1>Inspect acquisition variability</h1><p>' + caption + '</p>' + fragment + '<h2>Source fingerprints (LF-normalized SHA-256)</h2><pre>' + html.escape(json.dumps(fingerprints, indent=2)) + '</pre></html>'
+    content = page(fragment, caption, fingerprints, **overview(curves, deltas))
     (output / 'seed-explorer.html').write_text(content, encoding='utf-8')
-    figure.write_image(str(output / 'seed-explorer.png'), width=1220, height=1015, scale=1.5)
+    if not html_only:
+        figure.write_image(str(output / 'seed-explorer.png'), width=1220, height=1015, scale=1.5)
     (output / 'source-manifest.json').write_text(json.dumps({'schema_version': 1, 'plotly_version': plotly.__version__, 'source_sha256_lf_normalized': fingerprints, 'curve_rows': len(curves), 'paired_differences': len(deltas), 'scope': caption}, indent=2) + '\n', encoding='utf-8')
 
 
@@ -119,10 +169,11 @@ def main() -> None:
     parser.add_argument('--results-dir', type=Path, default=ROOT / 'results')
     parser.add_argument('--output-dir', type=Path, default=ROOT / 'docs/figures/seed-explorer')
     parser.add_argument('--check-only', action='store_true', help='Validate tables without optional plotting packages')
+    parser.add_argument('--html-only', action='store_true', help='Write the HTML and manifest without rendering a PNG')
     args = parser.parse_args()
     curves, deltas, fingerprints = load_results(args.results_dir)
     if not args.check_only:
-        render(curves, deltas, fingerprints, args.output_dir)
+        render(curves, deltas, fingerprints, args.output_dir, html_only=args.html_only)
     print(json.dumps({'curve_rows': len(curves), 'paired_differences': len(deltas), 'validated': True}))
 
 

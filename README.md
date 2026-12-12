@@ -5,7 +5,7 @@ Did narrowing the choices improve predictions of green fluorescent protein (GFP)
 | Question | What happened in the first round |
 | --- | --- |
 | Which choices remained available? | The screen kept **4 to 15 of the 64 records** chosen by the diversity-only rule. |
-| Which rule predicted the more mutated examples better? | After 64 additional measurements, the combined rule had lower error in **one of four runs**, the one that retained just four choices. |
+| Which rule predicted the more mutated examples better? | After 64 more archived records, the combined rule had lower error than diversity alone in **one of four runs** ([seed 47](https://thethunda01.github.io/gfp-active-learning/#evaluation=distant_test&sample=47)). |
 
 The rules learned from different records. The shortlist counts alone cannot explain the error differences.
 
@@ -17,7 +17,7 @@ The rules learned from different records. The shortlist counts alone cannot expl
 
 ## Why this project
 
-A model can use its uncertainty to decide which measurement to inspect next. This project tests that idea with fluorescence measurements published by Sarkisyan and colleagues. Each selection rule reveals values that researchers had already measured. The fixed pool makes the decisions inspectable and the comparisons repeatable. [Original study](https://doi.org/10.1038/nature17995) · [Data provenance](docs/data-provenance.md)
+A model can use its uncertainty to decide which measurement to inspect next. This project tests that idea with fluorescence measurements published by Sarkisyan and colleagues. Each selection rule reveals values that researchers had already measured. The archived choices and errors can be inspected directly. Replaying the selection order depends on the computing environment. [Original study](https://doi.org/10.1038/nature17995) · [Data provenance](docs/data-provenance.md)
 
 ## What it does
 
@@ -46,7 +46,13 @@ python -m gfp_active_learning --output-dir reproduced-results
 python scripts/check_reproduction.py results reproduced-results
 ```
 
-The recorded development run took under two minutes on a central processing unit (CPU); runtime depends on the machine and environment. It writes six CSV tables, a run manifest, a plot, and a short [results report](results/report.md). The reproduction check uses strict input hashes and tolerant numeric comparisons; it does not require identical PNG bytes across platforms.
+The run writes six CSV tables, a manifest, a plot and a [results report](results/report.md). The [comparison script](scripts/check_reproduction.py) checks input hashes and numerical tolerances. It does not require byte-identical PNGs.
+
+### Reproducing the saved scores
+
+The [Linux reference check](https://github.com/TheThunda01/gfp-active-learning/actions/runs/48865673712) passed. On an Apple Silicon rerun with Python 3.12.16, NumPy 2.3.5 and scikit-learn 1.8.0, the final-prediction test and the results comparison failed. For example, [the first curve row](results/learning_curves.csv) has a local RMSE of 0.798622 for seed 11 at 64 labels under random sampling. The rerun gave 0.798732. The cause has not been established.
+
+The explorer reports **archived** errors. Its [first-round audit](experiments/shortlist_review/README.md) explains which selection orders could be reconstructed on each platform. The original scores and tolerances remain in place.
 
 To rebuild the subset from the two pinned public source downloads:
 
@@ -85,6 +91,8 @@ At 384 labels, uncertainty-only had the lowest mean prediction error on nearby s
 RMSE measures prediction error on the source log-brightness scale. Lower values mean closer predictions. The table averages four starting seeds on the same evaluation records. Nearby sequences have up to three source substitutions. The more mutated set has four or more. [Explore each seed](https://thethunda01.github.io/gfp-active-learning/) · [Underlying observations](experiments/uncertainty_ablation/results/learning_curves.csv)
 
 ### Inspect the paired seeds
+
+Compare [seed 47 on the more mutated set](https://thethunda01.github.io/gfp-active-learning/#evaluation=distant_test&sample=47) with [the same seed on the local set](https://thethunda01.github.io/gfp-active-learning/#evaluation=local_test&sample=47). The first-round gap subtracts diversity-only error from combined error. The final benefit instead subtracts combined error from random error. The two comparisons have different baselines.
 
 The full [four-rule report](experiments/uncertainty_ablation/results/report.md) includes the paired contrasts, variability and learning curves. The original [two-rule seed explorer](docs/seed-explorer.md) lets you follow individual runs across budgets. The [saved-run audit](examples/run-audit.json) checks the acquisition records, and the [final-prediction check](examples/final-predictions/verification.json) reconciles exported predictions to 16 final-budget metric rows.
 

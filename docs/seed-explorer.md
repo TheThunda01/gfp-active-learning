@@ -1,6 +1,8 @@
-# Inspect the acquisition seeds
+# Compare the paired acquisition seeds
 
 The [interactive explorer](figures/seed-explorer/seed-explorer.html) exposes the original two-policy benchmark's individual trajectories and final paired differences. Download the HTML file using GitHub's **Download raw file** control and open it locally; GitHub's file viewer does not execute it. The file includes its plotting library and needs no server or network connection.
+
+The table shows the final root mean squared error (RMSE) for each strategy and the difference for each seed. Select **Charts** to see all five budgets. This two-policy view subtracts random RMSE from combined RMSE. The [four-rule explorer](https://thethunda01.github.io/gfp-active-learning/) reports the benefit with the opposite sign.
 
 ![Paired acquisition trajectories and final differences](figures/seed-explorer/seed-explorer.png)
 

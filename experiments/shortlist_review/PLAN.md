@@ -14,4 +14,4 @@ If all 64 choices survived the screen, it could not have excluded a diversity-on
 
 Read the existing prediction errors after that first batch (128 labels) and at the final budget (384 labels). State the comparator and direction for each difference. Keep the original distant-minus-local benefit versus random distinct from the comparison between combined and diversity-only. Later rounds use different training histories. This follow-up does not assign their final error difference to the first shortlist.
 
-Brandon selected a neutral question for this follow-up. The analysis, figures, and writing were prepared with AI assistance using the existing public records.
+The comparison uses [archived public records](../../docs/data-provenance.md). Report which selections can be reconstructed and leave an unverified count blank.

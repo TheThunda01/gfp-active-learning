@@ -44,6 +44,8 @@ On the more mutated set, seed 47 had the **fewest eligible choices (4)**, yet co
 | 384 labels · nearby | −0.0129 | 3 of 4 |
 | 384 labels · more mutated | +0.0371 | 1 of 4 |
 
+The distant set has one run with lower combined error at each budget, but the seed changes. [Seed 47](https://thethunda01.github.io/gfp-active-learning/#evaluation=distant_test&sample=47) had a gap of −0.0033 after the first batch and +0.0408 at the end. [Seed 11](https://thethunda01.github.io/gfp-active-learning/#evaluation=distant_test&sample=11) went from +0.0972 to −0.0171.
+
 At 384 labels, each rule had made several further choices using its own training history. The final-budget rows describe where those runs ended. Four starting samples share the same evaluation records, so these are descriptive comparisons. [Per-seed values at both budgets](results/seed_comparison.csv)
 
 ## How this relates to the original prediction

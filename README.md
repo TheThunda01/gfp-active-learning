@@ -7,7 +7,7 @@ Did narrowing the choices improve predictions of green fluorescent protein (GFP)
 | Which choices remained available? | The screen kept **4 to 15 of the 64 records** chosen by the diversity-only rule. |
 | Which rule predicted the more mutated examples better? | After 64 more archived records, the combined rule had lower error than diversity alone in **one of four runs** ([seed 47](https://thethunda01.github.io/gfp-active-learning/#evaluation=distant_test&sample=47)). |
 
-The rules learned from different records. The shortlist counts alone cannot explain the error differences.
+By 384 labels, the combined rule still had lower error on the more mutated set in one run, but it was [seed 11](https://thethunda01.github.io/gfp-active-learning/#evaluation=distant_test&sample=11). [Compare both budgets](experiments/shortlist_review/README.md) for each starting sample. The rules learned from different records. The shortlist counts alone cannot explain the error differences.
 
 [Read the shortlist case study](experiments/shortlist_review/README.md) · [Explore the four rules](https://thethunda01.github.io/gfp-active-learning/) · [Inspect the four-row results table](experiments/shortlist_review/results/seed_comparison.csv)
 

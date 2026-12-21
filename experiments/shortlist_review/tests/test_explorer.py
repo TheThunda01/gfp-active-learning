@@ -19,6 +19,8 @@ class ExplorerTest(unittest.TestCase):
         for column, value, error in (
             ('combined_order_match', 'False', 'Unverified shortlist'),
             ('distant_rmse_gap_128', '-0.09716090', 'disagrees'),
+            ('distant_rmse_gap_384', '0.01714733', 'disagrees'),
+            ('local_rmse_gap_384', 'NaN', 'disagrees'),
             ('diversity_excluded', '64', 'Inconsistent shortlist'),
         ):
             with self.subTest(column=column), tempfile.TemporaryDirectory() as folder:
@@ -32,6 +34,24 @@ class ExplorerTest(unittest.TestCase):
                     writer.writerows(rows)
                 with self.assertRaisesRegex(ValueError, error):
                     shortlist_table(path, DATA)
+
+    def test_budget_comparisons_use_paired_valid_scores(self):
+        html = render()
+        for budget in (128, 384):
+            self.assertEqual(html.count(f'data-budget="{budget}"'), 8)
+        with (DATA / 'learning_curves.csv').open(newline='', encoding='utf-8') as stream:
+            rows = list(csv.DictReader(stream))
+        first = next(row for row in rows if row['policy'] == 'combined' and row['label_budget'] == '128')
+        for key, value, error in [('n_evaluation', '1', 'evaluation size'),
+                                  ('rmse', '-1', 'Invalid RMSE'), ('rmse', 'inf', 'Invalid RMSE')]:
+            with self.subTest(key=key, value=value), tempfile.TemporaryDirectory() as folder:
+                directory = Path(folder)
+                with (directory / 'learning_curves.csv').open('w', newline='', encoding='utf-8') as stream:
+                    writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+                    writer.writeheader()
+                    writer.writerows({**row, key: value} if row is first else row for row in rows)
+                with self.assertRaisesRegex(ValueError, error):
+                    shortlist_table(HERE / 'results' / 'seed_comparison.csv', directory)
 
     def test_reversed_contrast_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:

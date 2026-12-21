@@ -1,4 +1,4 @@
-"""Build the standalone four-policy explorer from two archived result tables."""
+"""Build the standalone four-policy explorer from the verified shortlist and archived scores."""
 from __future__ import annotations
 
 import argparse
@@ -75,19 +75,27 @@ def strip_rows(scores: dict, selection: str | int, evaluation: str, low: float, 
 
 
 def shortlist_table(comparison: Path, directory: Path) -> tuple[str, str]:
-    """Publish only verified counts and check first-batch gaps against the source scores."""
+    """Verify the shortlist, paired evaluation sizes and both budget comparisons."""
     batch_scores = {}
     with (directory / "learning_curves.csv").open(newline="", encoding="utf-8-sig") as stream:
         for row in csv.DictReader(stream):
-            if int(row["label_budget"]) != 128 or row["policy"] not in ("combined", "diversity_only"):
+            budget = int(row["label_budget"])
+            if budget not in (128, BUDGET) or row["policy"] not in ("combined", "diversity_only"):
                 continue
-            key = (int(row["seed"]), row["evaluation"], row["policy"])
+            evaluation = row["evaluation"]
+            key = (int(row["seed"]), evaluation, row["policy"], budget)
             if key in batch_scores:
-                raise ValueError(f"Duplicate first-batch score {key}")
-            batch_scores[key] = float(row["rmse"])
-    expected = {(s, e, p) for s in SEEDS for e in SETS for p in ("combined", "diversity_only")}
+                raise ValueError(f"Duplicate paired score {key}")
+            if evaluation not in SETS or int(row["n_evaluation"]) != SETS[evaluation][1]:
+                raise ValueError(f"Unexpected evaluation size for {key}")
+            score = float(row["rmse"])
+            if not math.isfinite(score) or score < 0:
+                raise ValueError(f"Invalid RMSE for {key}")
+            batch_scores[key] = score
+    expected = {(s, e, p, b) for s in SEEDS for e in SETS
+                for p in ("combined", "diversity_only") for b in (128, BUDGET)}
     if set(batch_scores) != expected:
-        raise ValueError("Incomplete first-batch error grid")
+        raise ValueError("Incomplete paired error grid at 128 or 384 labels")
     rows = {}
     retained_counts, shared_counts = [], []
     with comparison.open(newline="", encoding="utf-8-sig") as stream:
@@ -107,13 +115,17 @@ def shortlist_table(comparison: Path, directory: Path) -> tuple[str, str]:
                 raise ValueError(f"Inconsistent shortlist counts for seed {seed}")
             cells = []
             for evaluation in SETS:
-                field = evaluation.removesuffix("_test") + "_rmse_gap_128"
-                gap = float(row[field])
-                reference = batch_scores[seed, evaluation, "combined"] - batch_scores[seed, evaluation, "diversity_only"]
-                if not math.isclose(gap, reference, rel_tol=0, abs_tol=5.1e-9):
-                    raise ValueError(f"First-batch error gap disagrees with archived scores for seed {seed}")
                 hidden = " hidden" if evaluation == "local_test" else ""
-                cells.append(f'<td class="number" data-audit-set="{evaluation}"{hidden}>{signed(gap)}</td>')
+                for budget in (128, BUDGET):
+                    field = f'{evaluation.removesuffix("_test")}_rmse_gap_{budget}'
+                    gap = float(row[field])
+                    reference = (batch_scores[seed, evaluation, "combined", budget]
+                                 - batch_scores[seed, evaluation, "diversity_only", budget])
+                    if not math.isclose(gap, reference, rel_tol=0, abs_tol=5.1e-9):
+                        raise ValueError(f"Error gap disagrees with archived scores for seed {seed} at {budget} labels")
+                    lower = "combined" if reference < 0 else "diversity" if reference > 0 else "tie"
+                    cells.append(f'<td class="number" data-audit-set="{evaluation}" data-budget="{budget}" '
+                                 f'data-lower="{lower}"{hidden}>{signed(gap)}</td>')
             retained_counts.append(retained)
             shared_counts.append(overlap)
             rows[seed] = (f'<tr data-audit-seed="{seed}"><th scope="row">{seed}</th><td>{retained}</td>'
@@ -504,6 +516,22 @@ footer p {
 .audit table th[scope=col]:not(:first-child) { text-align: right; }
 .audit table caption { padding-top: .1rem; }
 .audit-row-note { font-size: .88rem; color: var(--muted); }
+#gap-reading {
+  padding: .8rem 1rem;
+  margin-block: .85rem;
+  border-left: .2rem solid var(--teal);
+  background: #eaf3ee;
+  color: #143f3e;
+  font-weight: 550;
+  font-size: .95rem;
+}
+#audit-table td[data-lower="combined"] { font-weight: 700; color: #07594f; }
+@media (max-width: 26rem) {
+  #audit-table :is(td, th) { padding-inline: .12rem; }
+  #audit-table th { font-size: .77rem; }
+  #audit-table th[scope=col] { line-height: 1.35; vertical-align: bottom; }
+  #audit-table td { font-size: .8rem; }
+}
 @media (max-width: 55rem) {
   .audit-layout { grid-template-columns: 1fr; gap: .8rem; }
   .audit { margin-bottom: 1.4rem; }
@@ -521,25 +549,26 @@ footer p {
 <p class="view-help" id="view-help" hidden>Copy the page address to share this selection. Use Back to revisit the previous view.</p>
 <noscript><p>The page shows all four seeds and the distant evaluation set. The source tables include the local results.</p></noscript>
 <section class="audit" aria-labelledby="audit-heading">
-<div class="audit-layout"><div><h2 id="audit-heading">The first 64 choices</h2>
-<p>“Eligible” counts the full-pool choices that survived the screen. “Chosen by both” counts the records both rules actually selected.</p>
-<p>After this batch, each rule had 128 labels. We measure prediction error in log-brightness units using root mean squared error (RMSE). The gap is combined RMSE minus diversity-only RMSE. Positive values mean the combined rule had higher error.</p></div>
-<div><table id="audit-table"><caption><span id="audit-place">Distant set</span> · 64 choices per seed</caption>
-<thead><tr><th scope="col">Seed</th><th scope="col">Eligible</th><th scope="col">Chosen by both</th><th scope="col">Error gap (RMSE)</th></tr></thead><tbody>{{AUDIT_ROWS}}</tbody></table>
+<div class="audit-layout"><div><h2 id="audit-heading">Which rule had lower error?</h2>
+<p>The first batch took each rule from 64 to 128 labels. “Eligible” counts the diversity-only choices that survived the screen. “In both” counts the choices the two rules shared in that batch.</p>
+<p>Compare root mean squared error (RMSE) after that batch and at the end of the run. Each gap is combined minus diversity-only RMSE, in log-brightness units. <strong>A negative gap means lower error for the combined rule.</strong></p></div>
+<div><table id="audit-table"><caption><span id="audit-place">Distant set</span> · first 64 choices and RMSE gaps</caption>
+<thead><tr><th scope="col">Seed</th><th scope="col">Eligible</th><th scope="col">In both</th><th scope="col">Gap at<br>128 labels</th><th scope="col">Gap at<br>384 labels</th></tr></thead><tbody>{{AUDIT_ROWS}}</tbody></table>
+<p id="gap-reading" role="status" aria-atomic="true" hidden></p>
 <p class="audit-row-note">Both selection orders matched for all four seeds on Linux and in the controlled Mac build. The standard Mac install matched both for seeds 47 and 83 only. The archived gaps cannot explain which choices caused the difference. <a href="{{REPORT}}">Read the audit</a>.</p></div></div>
 </section>
 <div class="sheet"><section aria-labelledby="errors"><h2 id="errors">Final error at 384 labels</h2>
 <p>After 384 labels, lower RMSE means closer predictions on the selected evaluation set. The dashed line marks random selection in the current view.</p>
 <div id="score-panels" aria-live="polite" aria-atomic="true">{{PANELS}}</div>
 </section>
-<section aria-labelledby="contrast"><h2 id="contrast">Did the benefit grow at distance?</h2>
-<p>For each seed, subtract the combined rule’s error from random selection’s error. Then compare that benefit on distant and local variants. A positive difference favors the original expectation.</p>
+<section aria-labelledby="contrast"><h2 id="contrast">How did the result compare with random selection?</h2>
+<p>This comparison uses a different baseline. At 384 labels, subtract combined RMSE from random RMSE on each set. A positive difference below means that this benefit was larger on the distant set.</p>
 <table><caption>Change in benefit, distant minus local</caption><thead><tr><th scope="col">Seed</th><th scope="col" class="axis">Difference</th><th scope="col" class="number">RMSE units</th></tr></thead>
 <tbody>{{PAIRED}}</tbody><tfoot><tr aria-hidden="true"><td></td><td class="ticks"><span>−{{LIMIT}}</span><span>0</span><span>+{{LIMIT}}</span></td><td></td></tr></tfoot></table>
 <details><summary>Inspect both benefits for each seed</summary>
 <table><caption>Random RMSE minus combined RMSE</caption><thead><tr><th scope="col">Seed</th><th scope="col">Local</th><th scope="col">Distant</th><th scope="col">Difference</th></tr></thead><tbody>{{DETAILS}}</tbody></table></details></section></div>
 </main><footer><div><p>Each seed starts from a different sample of 64 records. All four runs reuse the same evaluation observations. The differences describe these runs on historical data.</p>
-<p><a href="https://github.com/TheThunda01/gfp-active-learning/blob/main/experiments/shortlist_review/results/seed_comparison.csv">First-batch diagnostic data</a> · <a href="{{SOURCE}}/learning_curves.csv">Archived errors by rule and seed</a> · <a href="{{SOURCE}}/distance_benefit_contrast.csv">Paired contrasts</a> · <a href="{{REPORT}}">Read the shortlist case study</a></p></div></footer>
+<p><a href="https://github.com/TheThunda01/gfp-active-learning/blob/main/experiments/shortlist_review/results/seed_comparison.csv">Shortlist counts and both error gaps</a> · <a href="{{SOURCE}}/learning_curves.csv">Archived errors by rule and seed</a> · <a href="{{SOURCE}}/distance_benefit_contrast.csv">Paired contrasts</a> · <a href="{{REPORT}}">Read the shortlist case study</a></p></div></footer>
 <script>
 const evaluation = document.getElementById('evaluation');
 const sample = document.getElementById('sample');
@@ -551,6 +580,22 @@ function showSelection() {
   for (const row of document.querySelectorAll('[data-audit-seed]')) {
     row.hidden = sample.value !== 'mean' && row.dataset.auditSeed !== sample.value;
   }
+  const rows = Array.from(document.querySelectorAll('[data-audit-seed]:not([hidden])'));
+  const reading = document.getElementById('gap-reading');
+  reading.textContent = [128, 384].map(budget => {
+    const lower = row => row.querySelector('[data-budget="' + budget + '"]:not([hidden])').dataset.lower;
+    const seeds = rows.filter(row => lower(row) === 'combined').map(row => row.dataset.auditSeed);
+    const ties = rows.filter(row => lower(row) === 'tie').length;
+    const start = 'At ' + budget + ' labels, ';
+    if (rows.length === 1) {
+      if (ties) return start + 'the rules tied.';
+      return start + (seeds.length ? 'the combined rule' : 'diversity alone') + ' had lower error.';
+    }
+    const result = seeds.length ? 'the combined rule had lower error for ' +
+      (seeds.length === 1 ? 'seed ' : 'seeds ') + seeds.join(', ') : 'no seed had lower error for the combined rule';
+    return start + result + '.' + (ties ? ' The rules tied in ' + ties + ' runs.' : '');
+  }).join(' ');
+  reading.hidden = false;
   for (const panel of document.querySelectorAll('[data-evaluation]')) {
     panel.hidden = panel.dataset.evaluation !== evaluation.value || panel.dataset.sample !== sample.value;
   }

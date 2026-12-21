@@ -1,10 +1,13 @@
-# What did the policy ablation teach us?
+# Did the combined rule help more on distant GFP variants?
 
-This is a component ablation: a comparison that removes parts of a method to examine their contribution. GFP means green fluorescent protein. Root mean squared error (RMSE) measures prediction error; standard deviation (SD) describes variation across runs.
+A rule that combines uncertainty and diversity was expected to help most on the more distant green fluorescent protein (GFP) variants. The [analysis plan](PLAN.md#outcomes-and-sign-conventions) posed two questions. The archived results at 384 labels answer them differently.
 
-The combined policy did **not** perform best on more-distant variants in this fixed exploratory comparison. **Diversity-only** had the lowest mean distant RMSE; **uncertainty-only** had the lowest mean local RMSE. Combining the two heuristics did not guarantee the benefit of either one.
+| Question | Result in these four runs |
+| --- | --- |
+| Which rule had the lowest mean error on distant variants? | [Diversity alone](results/learning_summary.csv), with a root mean squared error (RMSE) of 1.1428. |
+| Did the combined rule improve on random selection more at a distance? | [Two runs favored distant variants and two favored local variants](results/distance_benefit_contrast.csv). The average difference favored the local set by 0.0293 RMSE units. |
 
-The initial prediction—that the combined policy would perform best at distance—was recorded before the new run in [PLAN.md](PLAN.md). The original random/combined results were already public, so this is a transparent extension on reused outcomes, not a fresh blind test.
+The four-rule comparison reused observations from a public benchmark. The original random and combined results were already available when the plan was written. The [run metadata](results/run_metadata.json) records the fingerprint of that plan.
 
 ## The comparison
 
@@ -28,9 +31,18 @@ Lower RMSE is better. Values are mean ± sample SD across four acquisition seeds
 | Diversity-only | 0.7699 ± 0.0093 | 1.1428 ± 0.0111 |
 | Combined | 0.7570 ± 0.0162 | 1.1799 ± 0.0406 |
 
-Combined improved on random by 0.0146 RMSE locally, but was worse by 0.0148 distantly. The planned distant-minus-local benefit contrast was **−0.0293** on average. Its sign split two-positive/two-negative across seeds. That is a useful disagreement with the original prediction, not a significance result.
+Relative to random selection, the combined rule lowered mean RMSE by 0.0146 on the local set and raised it by 0.0148 on the distant set. The table shows the benefit on each set and the difference between them. A negative benefit means that the combined rule had higher error.
 
-The contrast in the byte-preserved [original plan](PLAN.md#outcomes-and-sign-conventions) can be read in rendered notation as
+| Starting seed | Local benefit | Distant benefit | Distant minus local |
+| --- | ---: | ---: | ---: |
+| [11](https://thethunda01.github.io/gfp-active-learning/#evaluation=distant_test&sample=11) | +0.0317 | +0.0367 | +0.0050 |
+| [29](https://thethunda01.github.io/gfp-active-learning/#evaluation=distant_test&sample=29) | +0.0067 | −0.0719 | −0.0786 |
+| [47](https://thethunda01.github.io/gfp-active-learning/#evaluation=distant_test&sample=47) | +0.0212 | +0.0748 | +0.0536 |
+| [83](https://thethunda01.github.io/gfp-active-learning/#evaluation=distant_test&sample=83) | −0.0012 | −0.0985 | −0.0973 |
+
+The mean difference is **−0.0293**. Differences and means use the [unrounded values](results/distance_benefit_contrast.csv). The runs share evaluation records, so the four rows describe this comparison only.
+
+The [original plan](PLAN.md#outcomes-and-sign-conventions) defines the calculation below.
 
 ```math
 \begin{aligned}
@@ -39,7 +51,7 @@ B_{r,s} &= \mathrm{RMSE}_{\mathrm{random},r,s} - \mathrm{RMSE}_{\mathrm{combined
 \end{aligned}
 ```
 
-Here, $`r`$ is the evaluation role (local or distant), $`s`$ identifies the acquisition seed, and $`B_{r,s}`$ is the combined policy's improvement over random selection. A positive $`\Delta_s`$ means a larger improvement on the distant set. This is the same sign convention as the original plan; its historical bytes and recorded hash remain unchanged.
+Here, $`r`$ is the evaluation role (local or distant), $`s`$ identifies the acquisition seed, and $`B_{r,s}`$ is the combined policy's improvement over random selection. A positive $`\Delta_s`$ means a larger improvement on the distant set. The [shortlist comparison](../shortlist_review/README.md#what-happened-to-prediction-error) uses a different baseline and sign. It subtracts diversity-only RMSE from combined RMSE.
 
 Tree disagreement (the spread of individual tree predictions) had substantially weaker Spearman rank association with absolute error distantly than locally. For the combined policy, the mean association was **0.5496 locally** and **0.0688 distantly**. Each association was computed within one policy, seed, budget and evaluation role before averaging. This is not calibration or a probability of being wrong.
 
@@ -64,7 +76,7 @@ The [full report](results/report.md) includes paired seeds and uncertainty/error
 
 The focused tests check component isolation, shared starts, historical selectors, independence from evaluation/unrevealed outcomes, and the direction counts in the report. The full run also verifies that original random/combined acquisition orders and scores reproduce, and that the [original file fingerprints](baseline_files.json) remain unchanged.
 
-The [assumptions](../../docs/assumptions.md) explain the fixed budgets, model, shortlist and inference limits. The [glossary](../../docs/glossary.md) defines the remaining technical terms. The date in the frozen plan is the host date (21 October); this editorial review uses the user-local date (20 October). Neither date changes the plan-before-run ordering recorded in the experiment.
+The [assumptions](../../docs/assumptions.md) explain the fixed budgets, model, shortlist and inference limits. The [glossary](../../docs/glossary.md) defines the remaining technical terms. The [dated review](../../docs/review-2026-10-20.md) explains the one-day difference between the plan and the review record.
 
 This experiment reuses the [original data attribution](../../DATA_LICENSE.md), [measurement background](../../docs/biology-and-concepts.md) and [model limitations](../../docs/methods.md). No new sequences, assays, calibrated uncertainty, or model tuning were introduced.
 
